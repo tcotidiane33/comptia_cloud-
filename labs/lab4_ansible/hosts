@@ -1,0 +1,7 @@
+# ==============================================================================
+# LABORATOIRE 4 : Inventaire Ansible
+# Cible locale pour tester le playbook sans serveurs distants
+# ==============================================================================
+
+[webservers]
+localhost ansible_connection=local

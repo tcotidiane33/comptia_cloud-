@@ -1,0 +1,41 @@
+# ==============================================================================
+# LABORATOIRE 3 : Manifeste Kubernetes (K8s)
+# Objectif : Déployer un ensemble de pods web résilients avec un Service de routage
+# ==============================================================================
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: comptia-web-deployment
+  labels:
+    app: comptia-web
+spec:
+  replicas: 3 # Gère la haute disponibilité en maintenant toujours 3 pods actifs
+  selector:
+    matchLabels:
+      app: comptia-web
+  template:
+    metadata:
+      labels:
+        app: comptia-web
+    spec:
+      containers:
+      - name: nginx-web
+        image: nginx:alpine # Télécharge l'image officielle Nginx sur Docker Hub
+        ports:
+        - containerPort: 80 # Port d'écoute à l'intérieur du conteneur
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: comptia-web-service
+spec:
+  type: NodePort # Expose le service à l'extérieur du cluster via un port de la machine hôte
+  selector:
+    app: comptia-web
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080 # Port externe d'accès (entre 30000 et 32767)

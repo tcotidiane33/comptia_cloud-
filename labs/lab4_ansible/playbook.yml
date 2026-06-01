@@ -1,0 +1,73 @@
+# ==============================================================================
+# LABORATOIRE 4 : Playbook Ansible
+# Objectif : Configurer automatiquement un serveur Web Nginx avec une page sur mesure
+# ==============================================================================
+---
+- name: Configuration automatique d'un serveur Web Nginx
+  hosts: webservers
+  become: true # Exécuter en mode administrateur (sudo)
+  
+  vars:
+    web_server_port: 80
+    app_directory: "/var/www/html"
+    welcome_message: "Bienvenue sur le serveur Web configuré par Ansible !"
+
+  tasks:
+    # 1. Installer Nginx (compatible Debian/Ubuntu)
+    - name: Installer le paquet Nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+      tags: install
+
+    # 2. Installer Nginx (compatible RedHat/CentOS/Fedora)
+    - name: Installer le paquet Nginx (RedHat)
+      yum:
+        name: nginx
+        state: present
+      when: ansible_os_family == "RedHat"
+      tags: install
+
+    # 3. Créer le répertoire de l'application si nécessaire
+    - name: Créer le répertoire racine du site
+      file:
+        path: "{{ app_directory }}"
+        state: directory
+        mode: '0755'
+      tags: configure
+
+    # 4. Déployer la page d'accueil personnalisée
+    - name: Déployer la page d'accueil HTML
+      copy:
+        dest: "{{ app_directory }}/index.html"
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head>
+              <title>Ansible Web Server</title>
+              <style>
+                  body { font-family: sans-serif; text-align: center; margin-top: 50px; background-color: #f4f6f9; }
+                  .card { display: inline-block; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+                  h1 { color: #4b6cb7; }
+              </style>
+          </head>
+          <body>
+              <div class="card">
+                  <h1>🚀 Configuré par Ansible !</h1>
+                  <p>{{ welcome_message }}</p>
+                  <small>Port configuré : {{ web_server_port }}</small>
+              </div>
+          </body>
+          </html>
+        mode: '0644'
+      notify: Redémarrer Nginx # Déclenche le handler en cas de modification
+      tags: configure
+
+  handlers:
+    # Handler s'exécutant uniquement si notifié par une modification
+    - name: Redémarrer Nginx
+      service:
+        name: nginx
+        state: restarted
